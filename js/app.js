@@ -1117,6 +1117,7 @@
         includeSubtitles: el.subtitleInVideo.checked,
         getCaption: (t) => subtitleItems(LINES.filter((l) => t >= l.start - 0.03 && t < l.end)),
         onProgress: (p) => updateRenderUI(p.phase, p.pct),
+        canvasHost: el.renderOverlay,
         shouldCancel: () => state.cancelRender
       });
       IO.util.downloadBlob(result.blob, '인사이드아웃_더빙_완성.' + result.ext);

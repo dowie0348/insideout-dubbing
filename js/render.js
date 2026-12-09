@@ -142,8 +142,8 @@
     const canvas = document.createElement('canvas');
     canvas.width = W;
     canvas.height = H;
-    canvas.style.cssText = 'position:fixed;left:-10000px;top:0;width:2px;height:2px;opacity:0;pointer-events:none;';
-    document.body.appendChild(canvas);
+    canvas.className = 'render-canvas';
+    (opts.canvasHost || document.body).appendChild(canvas);
     const ctx2d = canvas.getContext('2d', { alpha: false });
     drawFrame(ctx2d, video, W, H, includeSubtitles ? getCaption(0) : []);
 
