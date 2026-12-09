@@ -1139,7 +1139,11 @@
   /* ---------------- 모둠 방 ---------------- */
   function initRoom() {
     if (!window.Peer) {
-      updateRoomUI({ active: false, state: 'error', code: null, isHost: false, count: 0, members: [], message: '모둠 방을 쓰려면 인터넷 연결이 필요해요.' });
+      if (el.createRoomBtn) el.createRoomBtn.disabled = true;
+      if (el.joinRoomBtn) el.joinRoomBtn.disabled = true;
+      el.joinCodeInput.disabled = true;
+      updateRoomUI({ active: false, state: 'error', code: null, isHost: false, count: 0, members: [], message: '모둠 방을 쓰려면 인터넷 연결이 필요해요. 아래 파일로 합치기를 이용해 주세요.' });
+      logRoom('모둠 방 기능을 불러오지 못했어요. 파일로 합치기를 써 주세요.');
       return;
     }
     state.room = new IO.Room({
