@@ -23,7 +23,7 @@
     draw();
 
     const ac = new AudioContext();
-    await ac.resume();
+    ac.resume().catch(() => {});
     const osc = ac.createOscillator();
     const gain = ac.createGain();
     const dest = ac.createMediaStreamDestination();
@@ -43,6 +43,7 @@
       let supported = false;
       try { supported = MediaRecorder.isTypeSupported(m); } catch (e) { /* noop */ }
       if (!supported) { log(m + ' -> unsupported'); continue; }
+      log('testing ' + m + ' …');
       try {
         const vStream = canvas.captureStream(30);
         const stream = new MediaStream();
