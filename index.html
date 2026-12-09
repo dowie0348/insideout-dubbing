@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>인사이드 아웃 더빙 스튜디오 · 3학년 국어</title>
+<meta name="description" content="초등 3학년 국어 〈인사이드 아웃〉 모둠 성우 더빙 웹앱. 대사를 고르고, 녹음하고, 모둠 친구들과 합쳐서 완성 영상을 만들어 보세요.">
+<meta name="theme-color" content="#FFF6EA">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8E%AC%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<a class="skip-link" href="#scriptList">대본으로 바로 가기</a>
+
+<header class="topbar" id="topbar">
+  <a class="brand" href="./" aria-label="더빙 스튜디오 처음으로">
+    <span class="brand-mark" aria-hidden="true">🎬</span>
+    <span class="brand-text">
+      <strong>인사이드 아웃 <em>더빙 스튜디오</em></strong>
+      <small>3학년 국어 · 모둠 성우 더빙</small>
+    </span>
+  </a>
+
+  <div class="who">
+    <label class="mini-field">
+      <span>모둠</span>
+      <input id="groupName" type="text" maxlength="12" placeholder="3모둠" autocomplete="off" enterkeyhint="done">
+    </label>
+    <label class="mini-field">
+      <span>내 이름</span>
+      <input id="userName" type="text" maxlength="12" placeholder="이름" autocomplete="off" enterkeyhint="done">
+    </label>
+  </div>
+
+  <div class="top-actions">
+    <button id="roomBtn" class="btn room-btn" type="button" aria-haspopup="dialog">
+      <span class="live-dot" aria-hidden="true"></span>
+      <span id="roomBtnLabel">모둠 방</span>
+    </button>
+    <button id="helpBtn" class="btn icon-btn" type="button" aria-label="사용법 보기">?</button>
+  </div>
+</header>
+
+<main class="layout">
+  <section class="stage" aria-label="영상과 녹음 도구">
+    <div class="panel stage-panel">
+      <div class="video-shell" id="videoShell">
+        <video id="video" src="video/insideout.mp4" poster="video/poster.jpg" preload="auto" playsinline disablepictureinpicture></video>
+
+        <div class="subtitle-layer" id="subtitleLayer" aria-live="polite"></div>
+
+        <button class="tap-play" id="tapPlay" type="button" aria-label="영상 재생">
+          <span>▶</span>
+        </button>
+
+        <div class="countdown" id="countdown" hidden aria-hidden="true">
+          <div class="countdown-ring"><span id="countdownNum">3</span></div>
+          <p>곧 녹음이 시작돼요</p>
+        </div>
+
+        <div class="cam-badge" id="camBadge" hidden><span class="pulse"></span> 녹음 중</div>
+
+        <div class="render-overlay" id="renderOverlay" hidden>
+          <div class="render-orb">🎬</div>
+          <p>완성 영상을 만들고 있어요</p>
+        </div>
+      </div>
+
+      <div class="player-bar">
+        <button id="playBtn" class="btn play-btn" type="button">
+          <span class="ico" id="playIcon">▶</span><span id="playLabel">재생</span>
+        </button>
+        <button id="restartBtn" class="btn round-ghost" type="button" aria-label="처음으로">
+          <span class="ico">⟲</span><span class="hide-sm">처음</span>
+        </button>
+        <div class="time-read" id="timeRead">0:00 <span>/ 1:27</span></div>
+        <label class="switch">
+          <input type="checkbox" id="followToggle" checked>
+          <span class="switch-track" aria-hidden="true"></span>
+          <span class="switch-label">대본 따라가기</span>
+        </label>
+        <button id="previewBtn" class="btn preview-btn" type="button">
+          <span aria-hidden="true">🎧</span><span class="preview-label">전체 더빙 미리보기</span>
+        </button>
+      </div>
+
+      <div class="stage-tools">
+        <div class="seg" role="group" aria-label="녹음 시작 방식">
+          <button class="seg-btn is-on" type="button" data-countdown="3">3·2·1 카운트다운</button>
+          <button class="seg-btn" type="button" data-countdown="0">바로 시작</button>
+        </div>
+        <div class="tool-actions">
+          <button id="exportBtn" class="btn small" type="button"><span aria-hidden="true">📤</span> 내보내기</button>
+          <button id="importBtn" class="btn small" type="button"><span aria-hidden="true">📥</span> 합치기</button>
+          <button id="wavBtn" class="btn small" type="button"><span aria-hidden="true">🔊</span> 음성만</button>
+          <button id="videoBtn" class="btn small movie" type="button"><span aria-hidden="true">🎬</span> 영상 완성</button>
+        </div>
+      </div>
+
+      <div class="summary">
+        <div class="summary-head">
+          <span class="summary-count"><strong id="recordedCount">0</strong> / <span id="totalCount">31</span> 대사 녹음</span>
+          <label class="switch slim">
+            <input type="checkbox" id="subtitleInVideo" checked>
+            <span class="switch-track" aria-hidden="true"></span>
+            <span class="switch-label">영상에 자막 넣기</span>
+          </label>
+        </div>
+        <div class="summary-bar"><span id="summaryFill"></span></div>
+        <div class="summary-members" id="summaryMembers" hidden></div>
+      </div>
+    </div>
+
+    <p class="stage-tip"><span aria-hidden="true">🎧</span> 이어폰을 쓰면 내 목소리가 더 또렷하게 녹음돼요. 친구와 함께할 때는 <button class="linkish" id="openRoomLink" type="button">모둠 방</button>으로 녹음을 모아 보세요.</p>
+  </section>
+
+  <section class="script" aria-label="대본">
+    <div class="script-head">
+      <div class="script-title">
+        <h2>대본 <span class="line-total" id="lineTotal">31</span></h2>
+        <p>배역을 고르고, 대사마다 녹음해 보세요.</p>
+      </div>
+      <label class="switch slim">
+        <input type="checkbox" id="onlyMine">
+        <span class="switch-track" aria-hidden="true"></span>
+        <span class="switch-label">내 배역만</span>
+      </label>
+    </div>
+
+    <div class="role-bar">
+      <div class="role-chips" id="roleChips" role="group" aria-label="역할 선택"></div>
+      <label class="role-select">
+        <span class="sr-only">배역 하나만 고르기</span>
+        <select id="roleSelect" aria-label="배역 하나만 고르기"></select>
+      </label>
+    </div>
+
+    <div class="script-list" id="scriptList" tabindex="0" aria-label="대사 목록"></div>
+  </section>
+</main>
+
+<footer class="foot">
+  <p>영상: 〈인사이드 아웃〉(디즈니·픽사) · 수업용으로 다시 더빙하는 활동입니다.</p>
+</footer>
+
+<!-- 녹음 중 HUD -->
+<div class="rec-hud" id="recHud" hidden>
+  <span class="pulse big" aria-hidden="true"></span>
+  <div class="hud-main">
+    <strong id="hudLine">1번 대사</strong>
+    <div class="hud-meter"><span id="hudMeter"></span></div>
+  </div>
+  <span class="hud-time" id="hudTime">0.0초</span>
+  <button id="stopRecBtn" class="btn danger" type="button">⏹ 멈춤</button>
+</div>
+
+<!-- 모둠 방 모달 -->
+<div class="modal" id="roomModal" hidden>
+  <div class="modal-backdrop" data-close="roomModal"></div>
+  <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="roomTitle">
+    <header class="modal-head">
+      <h2 id="roomTitle"><span aria-hidden="true">👥</span> 모둠 방 연결</h2>
+      <button class="btn icon-btn" type="button" data-close="roomModal" aria-label="닫기">✕</button>
+    </header>
+    <div class="modal-body">
+      <div class="room-status" id="roomStatus">
+        <span class="live-dot" aria-hidden="true"></span>
+        <span id="roomStatusText">아직 연결되지 않았어요</span>
+      </div>
+
+      <div class="room-connected" id="roomConnected" hidden>
+        <div class="room-code-box">
+          <span class="label">방 코드</span>
+          <strong id="roomCode">0000</strong>
+          <button id="copyCodeBtn" class="btn small" type="button">복사</button>
+        </div>
+        <ul class="room-members" id="roomMembers"></ul>
+        <button id="leaveRoomBtn" class="btn small danger-ghost" type="button">방 나가기</button>
+      </div>
+
+      <div class="room-join" id="roomJoin">
+        <div class="room-card">
+          <h3>1. 모둠 방 만들기</h3>
+          <p>방장이 되어 4자리 코드를 친구들에게 알려 주세요.</p>
+          <button id="createRoomBtn" class="btn primary block" type="button">모둠 방 만들기</button>
+        </div>
+        <div class="room-divider"><span>또는</span></div>
+        <div class="room-card">
+          <h3>2. 방 코드로 들어가기</h3>
+          <p>방장이 알려 준 4자리 코드를 입력하세요.</p>
+          <div class="code-row">
+            <input id="joinCodeInput" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="0000" aria-label="4자리 방 코드">
+            <button id="joinRoomBtn" class="btn primary" type="button">들어가기</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="backup-card">
+        <h3><span aria-hidden="true">📁</span> 파일로 합치기 (인터넷이 막힐 때)</h3>
+        <p>내 녹음을 파일로 저장해 친구에게 보내고, 친구 파일을 불러와 합칠 수 있어요.</p>
+        <div class="row">
+          <button id="roomExportBtn" class="btn small" type="button">📤 내 녹음 파일로 내보내기 (.json)</button>
+          <button id="roomImportBtn" class="btn small" type="button">📥 친구 녹음 파일 합치기 (.json)</button>
+        </div>
+      </div>
+
+      <ul class="room-log" id="roomLog" aria-live="polite"></ul>
+    </div>
+  </div>
+</div>
+
+<!-- 사용법 모달 -->
+<div class="modal" id="helpModal" hidden>
+  <div class="modal-backdrop" data-close="helpModal"></div>
+  <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+    <header class="modal-head">
+      <h2 id="helpTitle"><span aria-hidden="true">🎬</span> 이렇게 써요</h2>
+      <button class="btn icon-btn" type="button" data-close="helpModal" aria-label="닫기">✕</button>
+    </header>
+    <div class="modal-body help-body">
+      <ol class="help-steps">
+        <li><b>내 이름을 적어요.</b> 녹음한 대사에 내 이름이 붙어요.</li>
+        <li><b>내 배역을 골라요.</b> 위쪽 역할 칩을 누르면 내 대사가 <span class="hl">색으로 빛나요</span>.</li>
+        <li><b>대사 카드의 🎤 녹음</b>을 눌러요. 3·2·1 하고 영상이 그 대사로 넘어가며 녹음이 시작돼요.</li>
+        <li><b>대사를 말해요.</b> 끝나면 저절로 멈춰요. 직접 멈추려면 <b>⏹ 멈춤</b>을 눌러요.</li>
+        <li><b>▶ 듣기</b>로 확인하고, 마음에 안 들면 <b>🔄 다시</b>로 다시 녹음해요.</li>
+        <li><b>모둠 방</b>을 만들어 친구들과 코드를 나누면, 친구가 녹음한 대사가 내 화면에도 모여요.</li>
+        <li><b>🎧 전체 더빙 미리보기</b>로 영상과 내 목소리를 같이 들어 보고, <b>🎬 영상 완성</b>으로 저장해요.</li>
+      </ol>
+      <div class="help-note">
+        <h3>이런 점을 확인해요</h3>
+        <ul>
+          <li>마이크를 물어보면 <b>허용</b>을 눌러 주세요. 한 번 허용하면 계속 쓸 수 있어요.</li>
+          <li>녹음은 이 기기 브라우저에 저장돼요. 새로고침해도 남아 있지만, <b>내보내기</b>로 파일을 따로 챙겨 두면 안전해요.</li>
+          <li>학교 와이파이에서 모둠 방이 연결되지 않으면 <b>파일로 합치기</b>를 써요.</li>
+          <li>완성 영상을 만드는 동안에는 이 화면을 켜 두고 기다려 주세요. 영상 길이만큼(약 1분 30초) 걸려요.</li>
+        </ul>
+      </div>
+      <div class="help-keys">
+        <span><kbd>Space</kbd> 재생·일시정지</span>
+        <span><kbd>←</kbd><kbd>→</kbd> 2초 이동</span>
+        <span><kbd>R</kbd> 지금 대사 녹음</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 렌더 진행 모달 -->
+<div class="modal" id="renderModal" hidden>
+  <div class="modal-panel compact" role="dialog" aria-modal="true" aria-labelledby="renderTitle">
+    <header class="modal-head">
+      <h2 id="renderTitle"><span aria-hidden="true">🎬</span> 영상 만드는 중</h2>
+    </header>
+    <div class="modal-body render-body">
+      <div class="render-illustration" aria-hidden="true"><span class="reel">🎞️</span></div>
+      <p class="render-phase" id="renderPhase">소리를 섞고 있어요…</p>
+      <div class="render-bar"><span id="renderFill"></span></div>
+      <div class="render-meta"><span id="renderPct">0%</span><span id="renderEta">곧 시작해요</span></div>
+      <p class="render-hint">이 화면을 켜 둔 채로 기다려 주세요. 영상이 처음부터 다시 재생되면서 만들어져요.</p>
+      <button id="renderCancelBtn" class="btn small ghost" type="button">중단</button>
+    </div>
+  </div>
+</div>
+
+<div class="toasts" id="toasts" aria-live="polite" aria-atomic="false"></div>
+
+<input type="file" id="importFile" accept="application/json,.json" hidden>
+<input type="file" id="roomImportFile" accept="application/json,.json" hidden>
+
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" defer></script>
+<script src="js/data.js" defer></script>
+<script src="js/util.js" defer></script>
+<script src="js/store.js" defer></script>
+<script src="js/audio.js" defer></script>
+<script src="js/render.js" defer></script>
+<script src="js/room.js" defer></script>
+<script src="js/app.js" defer></script>
+</body>
+</html>
