@@ -1,81 +1,88 @@
 <!doctype html>
-<html lang="ko"><head><meta charset="utf-8"><title>record mime test</title>
-<style>body{font:13px/1.5 ui-monospace,monospace;padding:16px;background:#111;color:#eee}canvas{width:240px;border:1px solid #444}</style>
+<html lang="ko"><head><meta charset="utf-8"><title>record mime test 2</title>
+<style>body{font:13px/1.6 ui-monospace,monospace;padding:16px;background:#111;color:#eee}canvas{width:200px;border:1px solid #444;display:block;margin:6px 0}</style>
 </head><body>
 <pre id="out">running…</pre>
-<canvas id="c" width="1280" height="720"></canvas>
+<div id="wrap"></div>
 <script>
 (async () => {
   const outEl = document.getElementById('out');
   const log = (s) => { outEl.textContent += '\n' + s; };
-  const log0 = (s) => { outEl.textContent = s; };
-  try {
-    const canvas = document.getElementById('c');
-    const ctx = canvas.getContext('2d');
-    let f = 0;
+  log('UA: ' + navigator.userAgent);
+
+  const mimes = [
+    'video/mp4;codecs=avc1.42E01E,mp4a.40.2',
+    'video/webm;codecs=vp9,opus',
+    'video/webm;codecs=vp8,opus',
+    'video/webm'
+  ];
+
+  for (const m of mimes) {
+    let supported = false;
+    try { supported = MediaRecorder.isTypeSupported(m); } catch (e) { /* noop */ }
+    if (!supported) { log(m + ' -> unsupported'); continue; }
+
+    const canvas = document.createElement('canvas');
+    canvas.width = 1280; canvas.height = 720;
+    document.getElementById('wrap').appendChild(canvas);
+    const ctx = canvas.getContext('2d', { alpha: false });
+    let frames = 0;
+    let raf = 0;
     const draw = () => {
-      f++;
-      ctx.fillStyle = '#123456'; ctx.fillRect(0, 0, 1280, 720);
-      ctx.fillStyle = '#fff'; ctx.font = '90px sans-serif';
-      ctx.fillText('frame ' + f + ' t=' + (performance.now() / 1000).toFixed(1), 80, 380);
-      requestAnimationFrame(draw);
+      frames++;
+      ctx.fillStyle = 'hsl(' + (frames * 3 % 360) + ',60%,40%)';
+      ctx.fillRect(0, 0, 1280, 720);
+      ctx.fillStyle = '#fff'; ctx.font = '80px sans-serif';
+      ctx.fillText('frame ' + frames, 60, 380);
+      raf = requestAnimationFrame(draw);
     };
     draw();
+    await new Promise((r) => setTimeout(r, 400));
 
     const ac = new AudioContext();
     ac.resume().catch(() => {});
     const osc = ac.createOscillator();
-    const gain = ac.createGain();
+    const g = ac.createGain(); g.gain.value = 0.2;
     const dest = ac.createMediaStreamDestination();
-    osc.frequency.value = 440; gain.gain.value = 0.2;
-    osc.connect(gain).connect(dest); osc.start();
+    osc.connect(g).connect(dest); osc.start();
 
-    const cands = [
-      'video/mp4;codecs=avc1.42E01E,mp4a.40.2',
-      'video/mp4',
-      'video/webm;codecs=vp9,opus',
-      'video/webm;codecs=vp8,opus',
-      'video/webm'
-    ];
-    log0('UA: ' + navigator.userAgent + '\ncanvas.captureStream: ' + (typeof canvas.captureStream));
+    const vStream = canvas.captureStream(30);
+    const stream = new MediaStream();
+    vStream.getVideoTracks().forEach((t) => stream.addTrack(t));
+    dest.stream.getAudioTracks().forEach((t) => stream.addTrack(t));
+    const track = vStream.getVideoTracks()[0];
 
-    for (const m of cands) {
-      let supported = false;
-      try { supported = MediaRecorder.isTypeSupported(m); } catch (e) { /* noop */ }
-      if (!supported) { log(m + ' -> unsupported'); continue; }
-      log('testing ' + m + ' …');
-      try {
-        const vStream = canvas.captureStream(30);
-        const stream = new MediaStream();
-        vStream.getVideoTracks().forEach((t) => stream.addTrack(t));
-        dest.stream.getAudioTracks().forEach((t) => stream.addTrack(t));
-        const rec = new MediaRecorder(stream, { mimeType: m, videoBitsPerSecond: 4500000, audioBitsPerSecond: 128000 });
-        const chunks = [];
-        rec.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
-        const stopped = new Promise((r) => { rec.onstop = r; });
-        rec.start(300);
-        await new Promise((r) => setTimeout(r, 4000));
-        rec.stop();
-        await stopped;
-        const blob = new Blob(chunks, { type: m });
-        const url = URL.createObjectURL(blob);
-        const v = document.createElement('video');
-        v.src = url; v.muted = true;
-        const dur = await new Promise((res) => {
-          v.onloadedmetadata = () => res(v.duration);
-          setTimeout(() => res(-1), 2500);
-        });
-        log(m + ' -> size=' + blob.size + ' dur=' + dur + ' chunks=' + chunks.length + ' recMime=' + rec.mimeType);
-        URL.revokeObjectURL(url);
-        vStream.getTracks().forEach((t) => t.stop());
-      } catch (e) {
-        log(m + ' -> ERROR ' + (e && e.message));
-      }
+    try {
+      const rec = new MediaRecorder(stream, { mimeType: m, videoBitsPerSecond: 4000000, audioBitsPerSecond: 128000 });
+      const chunks = [];
+      rec.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
+      const stopped = new Promise((r) => { rec.onstop = r; });
+      const f0 = frames;
+      rec.start(250);
+      await new Promise((r) => setTimeout(r, 4000));
+      rec.stop();
+      await stopped;
+      const blob = new Blob(chunks, { type: m });
+      const url = URL.createObjectURL(blob);
+      const v = document.createElement('video');
+      v.src = url; v.muted = true;
+      const dur = await new Promise((res) => {
+        v.onloadedmetadata = () => res(v.duration);
+        setTimeout(() => res(-1), 2500);
+      });
+      log(m + ' -> size=' + blob.size + ' dur=' + dur + ' chunks=' + chunks.length + ' framesDrawn=' + (frames - f0) + ' trackState=' + track.readyState + ' recMime=' + rec.mimeType);
+      URL.revokeObjectURL(url);
+    } catch (e) {
+      log(m + ' -> ERROR ' + (e && e.message));
+    } finally {
+      cancelAnimationFrame(raf);
+      vStream.getTracks().forEach((t) => t.stop());
+      osc.stop();
+      ac.close();
+      canvas.remove();
     }
-    log('done');
-  } catch (e) {
-    log0('FATAL ' + (e && e.message));
   }
+  log('done');
 })();
 </script>
 </body></html>
