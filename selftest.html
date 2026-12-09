@@ -15,7 +15,7 @@
   video.muted = true;
   video.playsInline = true;
   video.preload = 'auto';
-  video.style.width = '200px';
+  video.style.width = '720px';
   document.getElementById('wrap').appendChild(video);
   await new Promise((r) => { video.onloadeddata = r; });
   video.currentTime = 20;
@@ -64,9 +64,7 @@
     canvas.remove();
   }
 
-  await shoot('bench-video-720', 1280, 720);
-  await shoot('bench-video-540', 960, 540);
-  await shoot('bench-video-480', 854, 480);
+  await shoot('bench-bigvideo-720', 1280, 720);
   video.pause();
   log('done');
 })();
