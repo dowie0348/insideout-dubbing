@@ -381,6 +381,7 @@
   }
 
   function syncFrame() {
+    if (state.rendering) return;
     const v = el.video;
     const t = v.currentTime || 0;
     const active = LINES.filter((l) => t >= l.start - 0.03 && t < l.end);
@@ -405,7 +406,11 @@
     updateTimeRead(t);
   }
 
+  let lastTimeLabel = '';
   function updateTimeRead(t) {
+    const label = fmtTime(t) + ' / ' + fmtTime(DURATION);
+    if (label === lastTimeLabel) return;
+    lastTimeLabel = label;
     el.timeRead.innerHTML = fmtTime(t) + ' <span>/ ' + fmtTime(DURATION) + '</span>';
   }
 
@@ -1079,8 +1084,11 @@
   }
 
   /* ---------------- 완성 영상 / 음성 ---------------- */
+  let lastRenderPct = -1;
   function updateRenderUI(phase, pct) {
     const p = Math.round(clamp(pct, 0, 1) * 100);
+    if (p === lastRenderPct) return;
+    lastRenderPct = p;
     el.renderFill.style.width = p + '%';
     el.renderPct.textContent = p + '%';
     if (phase === 'mix') {
@@ -1100,6 +1108,7 @@
     if (state.preview) stopPreview();
     state.rendering = true;
     state.cancelRender = false;
+    lastRenderPct = -1;
     document.body.classList.add('is-rendering');
     el.videoShell.classList.add('is-rendering');
     el.renderOverlay.hidden = false;
