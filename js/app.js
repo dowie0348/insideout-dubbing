@@ -103,17 +103,23 @@
   function init() {
     grabDom();
     if (location.hash.indexOf('test-mic') >= 0 && navigator.mediaDevices) {
-      try {
-        const ac = new AudioContext();
-        const osc = ac.createOscillator();
-        const gain = ac.createGain();
-        const dest = ac.createMediaStreamDestination();
-        osc.frequency.value = 220;
-        gain.gain.value = 0.25;
-        osc.connect(gain).connect(dest);
-        osc.start();
-        navigator.mediaDevices.getUserMedia = () => Promise.resolve(dest.stream);
-      } catch (e) { /* noop */ }
+      let fakeStream = null;
+      let fakeCtx = null;
+      navigator.mediaDevices.getUserMedia = async () => {
+        if (!fakeStream) {
+          fakeCtx = new AudioContext();
+          await fakeCtx.resume();
+          const osc = fakeCtx.createOscillator();
+          const gain = fakeCtx.createGain();
+          const dest = fakeCtx.createMediaStreamDestination();
+          osc.frequency.value = 220;
+          gain.gain.value = 0.3;
+          osc.connect(gain).connect(dest);
+          osc.start();
+          fakeStream = dest.stream;
+        }
+        return fakeStream;
+      };
     }
     el.groupName.value = state.groupName;
     el.userName.value = state.userName;
