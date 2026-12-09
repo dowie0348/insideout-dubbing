@@ -4,12 +4,14 @@
 
   function pickVideoMime() {
     if (!window.MediaRecorder) return '';
+    // Chrome의 MediaRecorder는 mp4를 지원한다고 답해도 실제로는 빈 파일이 나오는 경우가 있어
+    // WebM을 먼저 쓰고, WebM을 못 쓰는 브라우저(Safari 등)에서만 mp4로 간다.
     const list = [
-      'video/mp4;codecs=avc1.42E01E,mp4a.40.2',
-      'video/mp4',
       'video/webm;codecs=vp9,opus',
       'video/webm;codecs=vp8,opus',
-      'video/webm'
+      'video/webm',
+      'video/mp4;codecs=avc1.42E01E,mp4a.40.2',
+      'video/mp4'
     ];
     for (const m of list) {
       try { if (MediaRecorder.isTypeSupported(m)) return m; } catch (e) { /* noop */ }
@@ -161,11 +163,13 @@
     dest.stream.getAudioTracks().forEach((t) => stream.addTrack(t));
 
     const mime = pickVideoMime();
+    const isMp4 = /mp4/i.test(mime);
+    const videoBits = isMp4 ? 4500000 : 3200000;
     let recorder;
     try {
       recorder = new MediaRecorder(stream, mime
-        ? { mimeType: mime, videoBitsPerSecond: 4500000, audioBitsPerSecond: 128000 }
-        : { videoBitsPerSecond: 4500000 });
+        ? { mimeType: mime, videoBitsPerSecond: videoBits, audioBitsPerSecond: 128000 }
+        : { videoBitsPerSecond: videoBits });
     } catch (e) {
       videoStream.getTracks().forEach((t) => t.stop());
       dest.stream.getTracks().forEach((t) => t.stop());
@@ -245,7 +249,7 @@
     }
     const type = recorder.mimeType || mime || 'video/webm';
     const blob = new Blob(chunks, { type });
-    if (!blob.size) throw new Error('영상 파일이 비어 있어요. 다시 시도해 주세요.');
+    if (!blob.size || blob.size < 4096) throw new Error('영상 파일이 너무 작아요. 다른 브라우저(크롬·엣지)에서 다시 시도해 주세요.');
     const ext = /mp4/i.test(type) ? 'mp4' : 'webm';
     return { blob, ext, mime: type };
   }
