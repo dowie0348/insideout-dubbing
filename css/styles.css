@@ -377,13 +377,15 @@ img,video{max-width:100%;display:block;}
   box-shadow:0 12px 28px color-mix(in srgb,var(--c) 45%,transparent);
 }
 .line-card.active .line-no{color:rgba(255,255,255,.8);}
-.line-card.active .time-chip{background:rgba(255,255,255,.2);border-color:rgba(255,255,255,.3);color:#fff;}
+.line-card.active .time-chip .play-dot{color:#fff;}
+.line-card.active .dir-text:empty::before{color:rgba(255,255,255,.68);}
 .line-card.active .speaker-chip{background:#fff;color:var(--c);}
 .line-card.active .mine-tag{background:rgba(255,255,255,.22);color:#fff;border-color:rgba(255,255,255,.35);}
 .line-card.active .dir-label{background:rgba(255,255,255,.22);color:#fff;}
 .line-card.active .dir-text{color:#fff;border-bottom-color:rgba(255,255,255,.35);}
 .line-card.active .dir-text:hover,.line-card.active .dir-text:focus{background:rgba(255,255,255,.16);}
 .line-card.active .line-text{color:#fff;}
+.line-card.active .time-chip{background:rgba(255,255,255,.2);border-color:rgba(255,255,255,.3);color:#fff;}
 .line-card.active .example-hint{color:rgba(255,255,255,.8);}
 .line-card.active .rec-info{color:rgba(255,255,255,.9);}
 .line-card.active .rec-btn{background:#fff;border-color:#fff;color:var(--c);box-shadow:0 6px 14px rgba(0,0,0,.16);}

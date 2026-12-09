@@ -140,6 +140,8 @@
     const canvas = document.createElement('canvas');
     canvas.width = W;
     canvas.height = H;
+    canvas.style.cssText = 'position:fixed;left:-10000px;top:0;width:2px;height:2px;opacity:0;pointer-events:none;';
+    document.body.appendChild(canvas);
     const ctx2d = canvas.getContext('2d', { alpha: false });
     drawFrame(ctx2d, video, W, H, includeSubtitles ? getCaption(0) : []);
 
@@ -167,6 +169,7 @@
     } catch (e) {
       videoStream.getTracks().forEach((t) => t.stop());
       dest.stream.getTracks().forEach((t) => t.stop());
+      canvas.remove();
       throw new Error('이 브라우저에서는 영상 녹화를 지원하지 않아요. 크롬이나 엣지를 써 주세요.');
     }
 
@@ -205,6 +208,8 @@
       try { src.stop(); } catch (err) { /* noop */ }
       videoStream.getTracks().forEach((t) => t.stop());
       dest.stream.getTracks().forEach((t) => t.stop());
+      canvas.remove();
+      video.muted = prev.muted;
       throw new Error('영상을 재생하지 못했어요. 재생 버튼을 한 번 누른 뒤 다시 시도해 주세요.');
     }
     raf = requestAnimationFrame(loop);
@@ -228,6 +233,7 @@
     video.pause();
     videoStream.getTracks().forEach((t) => t.stop());
     dest.stream.getTracks().forEach((t) => t.stop());
+    canvas.remove();
 
     video.muted = prev.muted;
     try { video.currentTime = Math.min(prev.time, duration - 0.05); } catch (e) { /* noop */ }

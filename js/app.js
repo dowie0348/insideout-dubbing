@@ -111,6 +111,9 @@
     el.timeRead.innerHTML = '0:00 <span>/ ' + fmtTime(DURATION) + '</span>';
 
     buildChips();
+    if (state.role.indexOf('char:') === 0 ? !CH[state.role.slice(5)] : !ROLES.some((r) => r.id === state.role)) {
+      state.role = 'all';
+    }
     buildScript();
     syncRoleUI();
     applyFilter();
@@ -376,7 +379,7 @@
       });
       state.activeIds = ids;
       renderSubtitle(active);
-      if (state.follow && active.length && !state.recording) {
+      if (state.follow && active.length && !state.recording && !state.rendering) {
         scrollToCard(active[active.length - 1].id);
       }
     }
@@ -592,7 +595,8 @@
       chunks,
       startedAt: performance.now(),
       playStarted: false,
-      cancelled: false
+      cancelled: false,
+      stream: state.micStream
     };
     state.recording = note;
 
@@ -610,6 +614,9 @@
       toast('녹음을 시작할 수 없어요.', 'bad');
       return;
     }
+    note.safety = setTimeout(() => {
+      if (state.recording === note) stopRecording();
+    }, ((line.end - line.start) + GRACE + 3) * 1000);
 
     markRecordingCard(line.id, true);
     el.camBadge.hidden = false;
@@ -657,6 +664,7 @@
     if (!note) return;
     state.recording = null;
     note.cancelled = !!cancel;
+    if (note.safety) clearTimeout(note.safety);
     try { note.recorder.stop(); } catch (e) { /* noop */ }
     el.video.pause();
     markRecordingCard(note.lineId, false);
@@ -683,6 +691,7 @@
   async function finishRecording(note) {
     const line = note.line;
     const blob = new Blob(note.chunks, { type: note.recorder.mimeType || 'audio/webm' });
+    releaseMic(note.stream);
     if (note.cancelled || !blob.size) {
       if (!note.cancelled) toast('녹음이 비어 있어요. 다시 해 볼까요?', 'warn');
       updateCard(line.id);
@@ -709,6 +718,17 @@
     };
     await saveRecording(rec);
     toast('✅ ' + line.id + '번 대사 녹음 완료!', 'ok');
+  }
+
+  function releaseMic(fromStream) {
+    if (fromStream && state.micStream !== fromStream) return;
+    if (state.recording && state.recording.stream === state.micStream) return;
+    if (state.micStream) {
+      try { state.micStream.getTracks().forEach((t) => t.stop()); } catch (e) { /* noop */ }
+    }
+    state.micStream = null;
+    state.micAnalyser = null;
+    state.micBuf = null;
   }
 
   async function saveRecording(rec, opts) {
@@ -1135,6 +1155,8 @@
         if (ok && !msg.bulk) {
           logRoom('🎙 ' + (msg.recorderName || '친구') + ' 님의 ' + (line ? line.id + '번' : '') + ' 대사가 도착했어요');
           toast((msg.recorderName || '친구') + ' 님의 ' + (line ? line.id + '번' : '') + ' 대사가 도착했어요!', 'ok');
+        } else if (!ok && !msg.bulk) {
+          logRoom('⚠️ ' + (line ? line.id + '번' : '') + ' 대사는 이미 녹음이 있어서 ' + (msg.recorderName || '친구') + ' 님 녹음을 건너뛰었어요');
         }
       },
       onDelete: (msg) => applyIncomingDelete(msg),
