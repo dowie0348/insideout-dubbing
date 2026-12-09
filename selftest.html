@@ -1,6 +1,6 @@
 <!doctype html>
-<html lang="ko"><head><meta charset="utf-8"><title>record codec benchmark</title>
-<style>body{font:13px/1.6 ui-monospace,monospace;padding:16px;background:#111;color:#eee}canvas{width:180px;border:1px solid #444;display:block;margin:4px 0}</style>
+<html lang="ko"><head><meta charset="utf-8"><title>canvas video capture benchmark</title>
+<style>body{font:13px/1.6 ui-monospace,monospace;padding:16px;background:#111;color:#eee}canvas{width:200px;border:1px solid #444;display:block;margin:4px 0}video{width:200px;display:block}</style>
 </head><body>
 <pre id="out">running…</pre>
 <div id="wrap"></div>
@@ -10,63 +10,64 @@
   const log = (s) => { outEl.textContent += '\n' + s; };
   log('UA: ' + navigator.userAgent);
 
-  async function shoot(name, mime, W, H, ms) {
-    if (!MediaRecorder.isTypeSupported(mime)) { log(name + ' unsupported'); return; }
+  const video = document.createElement('video');
+  video.src = 'video/insideout.mp4';
+  video.muted = true;
+  video.playsInline = true;
+  video.preload = 'auto';
+  video.style.width = '200px';
+  document.getElementById('wrap').appendChild(video);
+  await new Promise((r) => { video.onloadeddata = r; });
+  video.currentTime = 20;
+  await new Promise((r) => { video.onseeked = r; });
+
+  async function shoot(name, W, H) {
     const canvas = document.createElement('canvas');
     canvas.width = W; canvas.height = H;
     document.getElementById('wrap').appendChild(canvas);
     const ctx = canvas.getContext('2d', { alpha: false });
     let raf = 0, drawn = 0;
-    const t0 = performance.now();
     const draw = () => {
       drawn++;
-      const t = (performance.now() - t0) / 1000;
-      ctx.fillStyle = '#1a2a3a'; ctx.fillRect(0, 0, W, H);
-      ctx.fillStyle = '#fff'; ctx.font = (H / 9) + 'px sans-serif';
-      ctx.fillText('t=' + t.toFixed(2) + ' f=' + drawn, 40, H / 2);
-      ctx.fillStyle = 'hsl(' + ((t * 120) % 360) + ',80%,55%)';
-      ctx.fillRect((t * 200) % W, H * 0.7, W * 0.15, H * 0.15);
+      ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+      ctx.drawImage(video, 0, 0, W, H);
+      ctx.fillStyle = 'rgba(255,92,138,.95)';
+      ctx.fillRect(W * 0.1, H * 0.8, W * 0.8, H * 0.12);
+      ctx.fillStyle = '#fff'; ctx.font = Math.round(W / 34) + 'px sans-serif';
+      ctx.fillText('라일리 음… 그냥 괜찮았어요.', W * 0.12, H * 0.88);
       raf = requestAnimationFrame(draw);
     };
     draw();
+    video.currentTime = 20;
+    await new Promise((r) => setTimeout(r, 300));
+    await video.play();
 
-    const ac = new AudioContext();
-    ac.resume().catch(() => {});
-    const osc = ac.createOscillator();
-    const g = ac.createGain(); g.gain.value = 0.15;
-    const dest = ac.createMediaStreamDestination();
-    osc.connect(g).connect(dest); osc.start();
-
-    const vStream = canvas.captureStream(30);
-    const stream = new MediaStream();
-    vStream.getVideoTracks().forEach((t) => stream.addTrack(t));
-    dest.stream.getAudioTracks().forEach((t) => stream.addTrack(t));
-
-    const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 3000000, audioBitsPerSecond: 96000 });
+    const stream = canvas.captureStream(30);
+    const rec = new MediaRecorder(stream, { mimeType: 'video/webm;codecs=vp8', videoBitsPerSecond: 2800000 });
     const chunks = [];
     rec.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
     const stopped = new Promise((r) => { rec.onstop = r; });
     rec.start(250);
-    const drawStart = drawn;
-    await new Promise((r) => setTimeout(r, ms));
+    const d0 = drawn;
+    await new Promise((r) => setTimeout(r, 4000));
     rec.stop();
     await stopped;
-    const blob = new Blob(chunks, { type: mime });
-    const url = URL.createObjectURL(blob);
+    const blob = new Blob(chunks, { type: 'video/webm' });
     const a = document.createElement('a');
-    a.href = url; a.download = name + '.webm'; a.click();
-    log(name + ' -> size=' + blob.size + ' chunks=' + chunks.length + ' drawnDuring=' + (drawn - drawStart));
+    a.href = URL.createObjectURL(blob);
+    a.download = name + '.webm';
+    a.click();
+    log(name + ' drawnDuring=' + (drawn - d0) + ' size=' + blob.size + ' chunks=' + chunks.length);
     cancelAnimationFrame(raf);
-    vStream.getTracks().forEach((t) => t.stop());
-    osc.stop(); ac.close();
-    await new Promise((r) => setTimeout(r, 600));
+    stream.getTracks().forEach((t) => t.stop());
+    await new Promise((r) => setTimeout(r, 500));
     canvas.remove();
   }
 
-  await shoot('bench-vp9-720', 'video/webm;codecs=vp9,opus', 1280, 720, 4000);
-  await shoot('bench-vp8-720', 'video/webm;codecs=vp8,opus', 1280, 720, 4000);
-  await shoot('bench-vp8-540', 'video/webm;codecs=vp8,opus', 960, 540, 4000);
-  await shoot('bench-vp9-540', 'video/webm;codecs=vp9,opus', 960, 540, 4000);
+  await shoot('bench-video-720', 1280, 720);
+  await shoot('bench-video-540', 960, 540);
+  await shoot('bench-video-480', 854, 480);
+  video.pause();
   log('done');
 })();
 </script>
