@@ -102,6 +102,19 @@
   /* ---------------- 초기화 ---------------- */
   function init() {
     grabDom();
+    if (location.hash.indexOf('test-mic') >= 0 && navigator.mediaDevices) {
+      try {
+        const ac = new AudioContext();
+        const osc = ac.createOscillator();
+        const gain = ac.createGain();
+        const dest = ac.createMediaStreamDestination();
+        osc.frequency.value = 220;
+        gain.gain.value = 0.25;
+        osc.connect(gain).connect(dest);
+        osc.start();
+        navigator.mediaDevices.getUserMedia = () => Promise.resolve(dest.stream);
+      } catch (e) { /* noop */ }
+    }
     el.groupName.value = state.groupName;
     el.userName.value = state.userName;
     el.followToggle.checked = state.follow;
