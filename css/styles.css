@@ -208,10 +208,11 @@ img,video{max-width:100%;display:block;}
 
 .render-overlay{
   position:absolute;inset:0;z-index:7;display:grid;place-items:center;align-content:center;gap:12px;
-  background:rgba(28,18,48,.82);color:#fff;backdrop-filter:blur(6px);text-align:center;padding:20px;
+  background:rgba(24,15,42,.94);color:#fff;text-align:center;padding:20px;
 }
 .render-overlay p{font-weight:800;font-size:15px;}
 .render-canvas{width:min(340px,72%);height:auto;border-radius:12px;border:2px solid rgba(255,255,255,.28);box-shadow:0 16px 40px rgba(0,0,0,.45);background:#000;}
+body.is-rendering .modal-backdrop{backdrop-filter:none !important;-webkit-backdrop-filter:none !important;background:rgba(28,18,44,.88) !important;}
 .render-orb{font-size:44px;animation:floaty 2.4s ease-in-out infinite;}
 @keyframes floaty{0%,100%{transform:translateY(0) rotate(-2deg);}50%{transform:translateY(-8px) rotate(3deg);}}
 

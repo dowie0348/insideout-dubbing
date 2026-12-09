@@ -1100,6 +1100,7 @@
     if (state.preview) stopPreview();
     state.rendering = true;
     state.cancelRender = false;
+    document.body.classList.add('is-rendering');
     el.videoShell.classList.add('is-rendering');
     el.renderOverlay.hidden = false;
     el.renderFill.style.width = '0%';
@@ -1133,6 +1134,7 @@
       closeModal(el.renderModal);
     } finally {
       state.rendering = false;
+      document.body.classList.remove('is-rendering');
       el.videoShell.classList.remove('is-rendering');
       el.renderOverlay.hidden = true;
       el.video.muted = false;
