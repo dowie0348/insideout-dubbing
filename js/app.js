@@ -1111,6 +1111,7 @@
     lastRenderPct = -1;
     document.body.classList.add('is-rendering');
     el.videoShell.classList.add('is-rendering');
+    el.video.style.visibility = 'hidden';
     el.renderOverlay.hidden = false;
     el.renderFill.style.width = '0%';
     el.renderPct.textContent = '0%';
@@ -1145,6 +1146,7 @@
       state.rendering = false;
       document.body.classList.remove('is-rendering');
       el.videoShell.classList.remove('is-rendering');
+      el.video.style.visibility = '';
       el.renderOverlay.hidden = true;
       el.video.muted = false;
       syncFrame();
