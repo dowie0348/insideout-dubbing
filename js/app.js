@@ -102,6 +102,155 @@
   /* ---------------- 초기화 ---------------- */
   function init() {
     grabDom();
+    el.groupName.value = state.groupName;
+    el.userName.value = state.userName;
+    el.followToggle.checked = state.follow;
+    el.subtitleInVideo.checked = state.subtitleInVideo;
+    el.totalCount.textContent = String(TOTAL);
+    el.lineTotal.textContent = String(TOTAL);
+    el.timeRead.innerHTML = '0:00 <span>/ ' + fmtTime(DURATION) + '</span>';
+
+    buildChips();
+    if (state.role.indexOf('char:') === 0 ? !CH[state.role.slice(5)] : !ROLES.some((r) => r.id === state.role)) {
+      state.role = 'all';
+    }
+    buildScript();
+    syncRoleUI();
+    applyFilter();
+    bindEvents();
+    initRoom();
+    updateSummary();
+    updateCountdownUI();
+    syncFrame();
+
+    loadRecordings();
+
+    if (!IO.Store.supported) {
+      toast('이 브라우저는 자동 저장을 지원하지 않아요. 내보내기로 꼭 백업해 주세요.', 'warn', 6000);
+    }
+    if (location.protocol === 'file:') {
+      toast('파일로 열면 마이크를 쓸 수 없어요. 배포된 주소로 열어 주세요.', 'warn', 7000);
+    }
+  }
+
+  async function loadRecordings() {
+    try {
+      const recs = await IO.Store.all();
+      recs.sort((a, b) => a.lineId - b.lineId).forEach((r) => {
+        if (!lineById.has(r.lineId)) return;
+        state.recordings.set(r.lineId, r);
+        updateCard(r.lineId);
+      });
+      updateSummary();
+      if (recs.length) toast('이 기기에 저장된 녹음 ' + recs.length + '개를 불러왔어요.', 'ok');
+    } catch (e) {
+      console.warn('저장된 녹음을 불러오지 못했어요', e);
+      toast('저장된 녹음을 불러오지 못했어요. 새로 녹음해 주세요.', 'warn');
+    }
+  }
+
+  /* ---------------- 대본 그리기 ---------------- */
+  function buildChips() {
+    el.roleChips.innerHTML = '';
+    ROLES.forEach((role) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'role-chip';
+      b.dataset.role = role.id;
+      b.style.setProperty('--c', role.color);
+      b.innerHTML = '<span class="dot" aria-hidden="true"></span>' + esc(role.label);
+      b.addEventListener('click', () => setRole(role.id));
+      el.roleChips.appendChild(b);
+    });
+
+    const opts = ['<option value="all">배역 하나만 고르기</option>'];
+    Object.keys(CH).forEach((key) => {
+      const c = CH[key];
+      opts.push('<option value="char:' + key + '">' + c.emoji + ' ' + esc(c.name) + '</option>');
+    });
+    el.roleSelect.innerHTML = opts.join('');
+    el.roleSelect.addEventListener('change', () => setRole(el.roleSelect.value));
+  }
+
+  function buildScript() {
+    const frag = document.createDocumentFragment();
+    SCENES.forEach((scene) => {
+      const head = document.createElement('div');
+      head.className = 'scene-head';
+      head.dataset.scene = String(scene.id);
+      head.innerHTML = '<span class="scene-no">장면 ' + scene.id + '</span>'
+        + '<span class="scene-title">' + esc(scene.title) + '</span>'
+        + '<span class="scene-time">' + fmtTime(scene.start) + '–' + fmtTime(scene.end) + '</span>';
+      frag.appendChild(head);
+
+      LINES.filter((l) => l.scene === scene.id).forEach((line) => {
+        const card = buildCard(line);
+        cardMap.set(line.id, card);
+        frag.appendChild(card);
+      });
+    });
+    el.scriptList.replaceChildren(frag);
+  }
+
+  function buildCard(line) {
+    const ch = CH[line.speaker];
+    const card = document.createElement('article');
+    card.className = 'line-card';
+    card.dataset.id = String(line.id);
+    card.dataset.speaker = line.speaker;
+    card.style.setProperty('--c', ch.color);
+    card.style.setProperty('--c-soft', ch.soft);
+
+    const note = state.notes[line.id] != null ? state.notes[line.id] : line.direction;
+    const text = state.texts[line.id] != null ? state.texts[line.id] : line.text;
+    const editableText = !!line.example;
+
+    card.innerHTML = ''
+      + '<div class="card-top">'
+      +   '<span class="line-no">' + String(line.id).padStart(2, '0') + '</span>'
+      +   '<button class="time-chip" type="button" data-jump="' + line.start + '" title="이 대사로 이동">'
+      +     '<span class="play-dot" aria-hidden="true">▶</span>' + fmtSec(line.start) + '–' + fmtSec(line.end)
+      +   '</button>'
+      +   '<span class="speaker-chip"><span class="emoji" aria-hidden="true">' + ch.emoji + '</span>' + esc(ch.name) + '</span>'
+      +   '<span class="mine-tag" hidden>내 배역</span>'
+      +   '<span class="rec-live"><span aria-hidden="true">●</span> 녹음 중</span>'
+      +   '<button class="rec-btn" type="button" data-act="record" aria-label="' + line.id + '번 대사 녹음">'
+      +     '<span class="rec-ico" aria-hidden="true">🎤</span><span class="rec-txt">녹음</span>'
+      +   '</button>'
+      + '</div>'
+      + '<div class="card-body">'
+      +   '<div class="dir-row">'
+      +     '<span class="dir-label">연출</span>'
+      +     '<span class="dir-text" contenteditable="true" spellcheck="false" data-note="' + line.id + '" data-placeholder="눌러서 연출 메모를 적어 보세요" role="textbox" aria-label="연출 메모"></span>'
+      +   '</div>'
+      +   '<p class="line-text"' + (editableText ? ' contenteditable="true" spellcheck="false" data-text="' + line.id + '" role="textbox" aria-label="효과음 문장"' : '') + '>' + esc(text) + '</p>'
+      +   (editableText ? '<p class="example-hint">예시 문장이에요. 눌러서 우리 모둠만의 소리로 바꿔 보세요.</p>' : '')
+      + '</div>'
+      + '<div class="card-foot">'
+      +   '<span class="rec-info" data-info>아직 녹음이 없어요</span>'
+      +   '<div class="card-actions" data-actions></div>'
+      + '</div>';
+
+    const dir = card.querySelector('.dir-text');
+    dir.textContent = note || '';
+    dir.addEventListener('input', () => {
+      const v = dir.textContent.replace(/\s+/g, ' ').trim();
+      if (v) state.notes[line.id] = v; else delete state.notes[line.id];
+      LS.set('notes', state.notes);
+    });
+    dir.addEventListener('blur', () => {
+      const v = dir.textContent.replace(/\s+/g, ' ').trim();
+      if (dir.textContent !== v) dir.textContent = v;
+    });
+
+    const textEl = card.querySelector('.line-text[data-text]');
+    if (textEl) {
+      textEl.addEventListener('input', () => {
+        const v = textEl.textContent.replace(/\s+/g, ' ').trim();
+        if (v && v !== line.text) state.texts[line.id] = v; else delete state.texts[line.id];
+        LS.set('texts', state.texts);
+      });
+    }
 
     return card;
   }
