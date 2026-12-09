@@ -215,8 +215,9 @@
       return new Promise((resolve, reject) => {
         let settled = false;
         let peer;
+        const guestId = HOST_PREFIX + 'g-' + Date.now().toString(36).slice(-4) + IO.util.uid(4);
         try {
-          peer = new Peer({ debug: 0 });
+          peer = new Peer(guestId, { debug: 0 });
         } catch (e) {
           reject(e);
           return;
