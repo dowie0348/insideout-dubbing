@@ -83,7 +83,7 @@
   function grabDom() {
     const ids = [
       'video', 'videoShell', 'subtitleLayer', 'tapPlay', 'countdown', 'countdownNum', 'camBadge', 'renderOverlay',
-      'playBtn', 'playIcon', 'playLabel', 'restartBtn', 'timeRead', 'followToggle', 'previewBtn',
+      'playBtn', 'playIcon', 'playLabel', 'restartBtn', 'timeRead', 'followToggle', 'previewBtn', 'originalBtn',
       'exportBtn', 'importBtn', 'wavBtn', 'videoBtn', 'subtitleInVideo',
       'recordedCount', 'totalCount', 'summaryFill', 'summaryMembers',
       'groupName', 'userName', 'roomBtn', 'roomBtnLabel', 'helpBtn',
@@ -93,6 +93,7 @@
       'roomMembers', 'leaveRoomBtn', 'roomJoin', 'createRoomBtn', 'joinCodeInput', 'joinRoomBtn',
       'roomLog', 'roomExportBtn', 'roomImportBtn',
       'helpModal', 'renderModal', 'renderPhase', 'renderFill', 'renderPct', 'renderEta', 'renderCancelBtn',
+      'originalModal', 'originalFrame',
       'toasts', 'importFile', 'roomImportFile', 'openRoomLink'
     ];
     ids.forEach((id) => { el[id] = document.getElementById(id); });
@@ -886,6 +887,16 @@
   }
 
   /* ---------------- 모달 / 토스트 ---------------- */
+  const ORIGINAL_EMBED = 'https://www.youtube.com/embed/huySQ4l52a4?start=50&rel=0';
+
+  function openOriginal() {
+    if (state.recording) stopRecording();
+    if (state.preview) stopPreview();
+    el.video.pause();
+    if (el.originalFrame) el.originalFrame.src = ORIGINAL_EMBED;
+    openModal(el.originalModal);
+  }
+
   let lastFocus = null;
   function openModal(modal) {
     if (!modal) return;
@@ -898,6 +909,7 @@
   function closeModal(modal) {
     if (!modal) return;
     modal.hidden = true;
+    if (modal === el.originalModal && el.originalFrame) el.originalFrame.src = 'about:blank';
     if (!document.querySelector('.modal:not([hidden])')) document.body.style.overflow = '';
     if (lastFocus && lastFocus.focus) { try { lastFocus.focus({ preventScroll: true }); } catch (e) { /* noop */ } }
   }
@@ -1365,6 +1377,7 @@
     });
 
     el.helpBtn.addEventListener('click', () => openModal(el.helpModal));
+    el.originalBtn.addEventListener('click', openOriginal);
     el.roomBtn.addEventListener('click', () => openModal(el.roomModal));
     el.openRoomLink.addEventListener('click', () => openModal(el.roomModal));
 

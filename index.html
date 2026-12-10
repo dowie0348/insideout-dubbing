@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
-<link rel="stylesheet" href="css/styles.css?v=6">
+<link rel="stylesheet" href="css/styles.css?v=7">
 </head>
 <body>
 <a class="skip-link" href="#scriptList">대본으로 바로 가기</a>
@@ -78,6 +78,9 @@
         </button>
         <button id="restartBtn" class="btn round-ghost" type="button" aria-label="처음으로">
           <span class="ico">⟲</span><span class="hide-sm">처음</span>
+        </button>
+        <button id="originalBtn" class="btn original-btn" type="button" aria-haspopup="dialog">
+          <span aria-hidden="true">🎬</span><span>원본 보기</span>
         </button>
         <div class="time-read" id="timeRead">0:00 <span>/ 1:27</span></div>
         <label class="switch">
@@ -230,6 +233,7 @@
         <li><b>대사 카드의 🎤 녹음</b>을 눌러요. 3·2·1 하고 영상이 그 대사로 넘어가며 녹음이 시작돼요.</li>
         <li><b>대사를 말해요.</b> 끝나면 저절로 멈춰요. 직접 멈추려면 <b>⏹ 멈춤</b>을 눌러요.</li>
         <li><b>▶ 듣기</b>로 확인하고, 마음에 안 들면 <b>🔄 다시</b>로 다시 녹음해요.</li>
+        <li><b>🎬 원본 보기</b>로 한국어 더빙 원본(<span class="hl">0:50 ~ 2:17</span>)을 들어 보고, 말투와 감정을 흉내 내요.</li>
         <li><b>모둠 방</b>을 만들어 친구들과 코드를 나누면, 친구가 녹음한 대사가 내 화면에도 모여요.</li>
         <li><b>🎧 전체 더빙 미리보기</b>로 영상과 내 목소리를 같이 들어 보고, <b>🎬 영상 완성</b>으로 저장해요.</li>
       </ol>
@@ -246,6 +250,27 @@
         <span><kbd>Space</kbd> 재생·일시정지</span>
         <span><kbd>←</kbd><kbd>→</kbd> 2초 이동</span>
         <span><kbd>R</kbd> 지금 대사 녹음</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 원본 영상 모달 -->
+<div class="modal" id="originalModal" hidden>
+  <div class="modal-backdrop" data-close="originalModal"></div>
+  <div class="modal-panel video-panel" role="dialog" aria-modal="true" aria-labelledby="originalTitle">
+    <header class="modal-head">
+      <h2 id="originalTitle"><span aria-hidden="true">🎬</span> 한국어 더빙 원본</h2>
+      <button class="btn icon-btn" type="button" data-close="originalModal" aria-label="닫기">✕</button>
+    </header>
+    <div class="modal-body original-body">
+      <div class="original-frame">
+        <iframe id="originalFrame" src="about:blank" title="인사이드 아웃 한국어 더빙 원본 영상" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+      </div>
+      <p class="original-note">우리 더빙 장면은 <b>0:50 ~ 2:17</b> 구간이에요. 말투와 감정을 잘 듣고 따라 해 보세요.</p>
+      <div class="original-actions">
+        <a class="btn small" href="https://www.youtube.com/watch?v=huySQ4l52a4&amp;t=50s" target="_blank" rel="noopener noreferrer">유튜브에서 바로 열기 ↗</a>
+        <span class="original-hint">영상이 안 보이면 이 버튼으로 유튜브에서 열어요.</span>
       </div>
     </div>
   </div>
@@ -280,6 +305,6 @@
 <script src="js/audio.js" defer></script>
 <script src="js/render.js?v=6" defer></script>
 <script src="js/room.js?v=2" defer></script>
-<script src="js/app.js?v=9" defer></script>
+<script src="js/app.js?v=10" defer></script>
 </body>
 </html>
