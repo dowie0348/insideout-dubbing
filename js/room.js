@@ -9,7 +9,7 @@
   const POLL_MS = 1500;      // 새 소식 확인 주기
   const BEAT_MS = 5000;      // 내가 방에 있다는 표시 주기
   const STALE_MS = 15000;    // 이만큼 조용하면 나간 사람으로 봐요
-  const NET_TIMEOUT = 12000; // 한 번 요청이 이보다 오래 걸리면 실패로 봐요
+  const NET_TIMEOUT = 20000; // 한 번 요청이 이보다 오래 걸리면 실패로 봐요
   const KEEP_ROOM_MS = 14 * 24 * 60 * 60 * 1000; // 14일 지난 방은 정리
 
   function randomCode() {
@@ -17,13 +17,7 @@
   }
 
   function newClientId() {
-    let id = '';
-    try { id = sessionStorage.getItem('io-dub:client') || ''; } catch (e) { /* noop */ }
-    if (!id) {
-      id = IO.util.uid(8) + '-' + Date.now().toString(36);
-      try { sessionStorage.setItem('io-dub:client', id); } catch (e) { /* noop */ }
-    }
-    return id;
+    return IO.util.uid(8) + '-' + Date.now().toString(36);
   }
 
   async function request(path, init) {
@@ -146,10 +140,13 @@
 
       let meta = null;
       let netError = null;
-      try {
-        meta = await getNode('/' + code + '/meta.json');
-      } catch (e) {
-        netError = e;
+      for (let attempt = 0; attempt < 2 && !meta; attempt++) {
+        try {
+          meta = await getNode('/' + code + '/meta.json');
+        } catch (e) {
+          netError = e;
+          if (attempt === 0) await IO.util.sleep(600);
+        }
       }
       if (!meta || !meta.createdAt) {
         this.stateName = 'error';
