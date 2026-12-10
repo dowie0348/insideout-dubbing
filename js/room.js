@@ -85,6 +85,15 @@
       this.pending = new Map();   // 올리지 못한 녹음 (lineId -> wire)
       this.flushing = false;
       this.needsSync = false;     // 방 목록을 다시 받아야 해요
+
+      // 다른 탭에 있다가 돌아오면 바로 확인해요 (백그라운드 탭은 타이머가 느려져요)
+      this.onVisible = () => {
+        if (!this.active) return;
+        if (typeof document === 'undefined' || document.visibilityState !== 'visible') return;
+        this.beat();
+        this.pull();
+      };
+      if (typeof document !== 'undefined') document.addEventListener('visibilitychange', this.onVisible);
     }
 
     log(text) { if (this.opts.onLog) this.opts.onLog(text); }
