@@ -466,7 +466,10 @@
     if (state.rendering) return;
     if (v.paused || v.ended) {
       if (v.ended) v.currentTime = 0;
-      v.play().catch(() => toast('영상을 재생할 수 없어요. 화면을 한 번 눌러 주세요.', 'warn'));
+      v.play().catch((err) => {
+        if (err && err.name === 'AbortError') return; // 다른 동작으로 재생이 끊긴 경우
+        toast('영상을 재생할 수 없어요. 화면을 한 번 눌러 주세요.', 'warn');
+      });
     } else {
       v.pause();
     }
@@ -858,7 +861,10 @@
       el.previewBtn.classList.add('is-on');
       el.previewBtn.querySelector('.preview-label').textContent = '미리보기 멈추기';
       await seekTo(0);
-      await el.video.play().catch(() => toast('영상을 재생할 수 없어요.', 'warn'));
+      await el.video.play().catch((err) => {
+        if (err && err.name === 'AbortError') return; // 원본 보기 등으로 재생이 끊긴 경우
+        toast('영상을 재생할 수 없어요.', 'warn');
+      });
     } finally {
       el.previewBtn.disabled = false;
     }
