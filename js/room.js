@@ -20,7 +20,7 @@
     return IO.util.uid(8) + '-' + Date.now().toString(36);
   }
 
-  async function request(path, init) {
+  async function once(path, init) {
     const ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
     const timer = ctrl ? setTimeout(() => { try { ctrl.abort(); } catch (e) { /* noop */ } }, NET_TIMEOUT) : 0;
     try {
@@ -41,12 +41,27 @@
     }
   }
 
+  async function request(path, init, opts) {
+    const tries = 1 + ((opts && opts.retry) || 0);
+    let last = null;
+    for (let i = 0; i < tries; i++) {
+      try {
+        return await once(path, init);
+      } catch (e) {
+        last = e;
+        if (e && e.status && e.status < 500) throw e; // 4xx는 다시 해도 같아요
+        if (i < tries - 1) await IO.util.sleep(500);
+      }
+    }
+    throw last;
+  }
+
   const getNode = (path) => request(path);
-  const putNode = (path, body) => request(path, {
+  const putNode = (path, body, opts) => request(path, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body)
-  });
+  }, opts);
   const deleteNode = (path) => request(path, { method: 'DELETE' });
 
   class Room {
@@ -67,6 +82,8 @@
       this.pollTimer = 0;
       this.beatTimer = 0;
       this.failures = 0;
+      this.pending = new Map();   // 올리지 못한 녹음 (lineId -> wire)
+      this.flushing = false;
     }
 
     log(text) { if (this.opts.onLog) this.opts.onLog(text); }
@@ -228,6 +245,7 @@
           await this.syncRoom(false);
         }
         this.applyMembers(members || {});
+        if (this.pending.size) this.flushPending();
       } catch (e) {
         this.failures += 1;
         if (this.failures === 3 && this.active) {
@@ -328,24 +346,26 @@
 
     /* ---------- 녹음 올리기 ---------- */
     async upload(wire) {
-      if (!this.active || !this.code || !wire || !wire.lineId) return;
+      if (!this.active || !this.code || !wire || !wire.lineId) return false;
       const code = this.code;
       const key = String(wire.lineId);
       const createdAt = Number(wire.createdAt) || Date.now();
+      const shown = this.pending.has(key);
       try {
         const existing = await getNode('/' + code + '/recordings/' + key + '.json');
-        if (!this.active || this.code !== code) return;
+        if (!this.active || this.code !== code) return false;
         if (existing && existing.deviceId !== wire.deviceId && Number(existing.createdAt) >= createdAt) {
           this.remote.set(key, Number(existing.createdAt));
-          return; // 방에 이미 더 새 녹음이 있어요
+          this.pending.delete(key);
+          return true; // 방에 이미 더 새 녹음이 있어요
         }
         const audio = wire.audio;
-        if (!audio) return;
+        if (!audio) return false;
         await putNode('/' + code + '/audio/' + key + '.json', {
           audio,
           deviceId: wire.deviceId || this.clientId,
           createdAt
-        });
+        }, { retry: 1 });
         await putNode('/' + code + '/recordings/' + key + '.json', {
           lineId: Number(wire.lineId),
           recorderName: String(wire.recorderName || '친구').slice(0, 12),
@@ -355,11 +375,26 @@
           start: Number(wire.start) || 0,
           createdAt,
           ts: Date.now()
-        });
+        }, { retry: 1 });
         this.remote.set(key, createdAt);
+        this.pending.delete(key);
         await this.bumpRev();
+        return true;
       } catch (e) {
-        this.log('녹음을 방에 올리지 못했어요. (' + (e.message || e) + ')');
+        if (this.active) this.pending.set(key, wire);
+        if (!shown) this.log('녹음을 방에 올리지 못했어요. 연결되면 다시 보낼게요.');
+        return false;
+      }
+    }
+
+    async flushPending() {
+      if (this.flushing || !this.active || !this.pending.size) return;
+      this.flushing = true;
+      try {
+        const entry = this.pending.entries().next();
+        if (!entry.done) await this.upload(entry.value[1]);
+      } finally {
+        this.flushing = false;
       }
     }
 
@@ -467,6 +502,7 @@
       this.memberNames = new Map();
       this.remote.clear();
       this.deleted.clear();
+      this.pending.clear();
       this.lastRev = 0;
       this.failures = 0;
 
