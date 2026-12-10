@@ -84,6 +84,7 @@
       this.failures = 0;
       this.pending = new Map();   // 올리지 못한 녹음 (lineId -> wire)
       this.flushing = false;
+      this.needsSync = false;     // 방 목록을 다시 받아야 해요
     }
 
     log(text) { if (this.opts.onLog) this.opts.onLog(text); }
@@ -187,6 +188,7 @@
       try {
         await this.syncRoom(true);
       } catch (e) {
+        this.needsSync = true;
         this.log('방에 있던 녹음을 받지 못했어요. 잠시 뒤 다시 시도할게요.');
       }
 
@@ -240,8 +242,9 @@
         if (this.stateName === 'error') this.status('connected', '다시 연결됐어요');
 
         const revN = rev && rev.n ? Number(rev.n) : 0;
-        if (revN !== this.lastRev) {
+        if (revN !== this.lastRev || this.needsSync) {
           this.lastRev = revN;
+          this.needsSync = false;
           await this.syncRoom(false);
         }
         this.applyMembers(members || {});
@@ -286,13 +289,22 @@
 
     /* ---------- 방 안의 녹음/삭제 받아오기 ---------- */
     async syncRoom(initial) {
-      if (!this.code) return;
+      if (!this.code) return false;
       const code = this.code;
-      const [recs, dels] = await Promise.all([
-        getNode('/' + code + '/recordings.json'),
-        getNode('/' + code + '/deletes.json')
-      ]);
-      if (!this.active || this.code !== code) return;
+      let recs = null;
+      let dels = null;
+      try {
+        const out = await Promise.all([
+          getNode('/' + code + '/recordings.json'),
+          getNode('/' + code + '/deletes.json')
+        ]);
+        recs = out[0];
+        dels = out[1];
+      } catch (e) {
+        this.needsSync = true; // 다음 확인 때 다시
+        return false;
+      }
+      if (!this.active || this.code !== code) return false;
 
       Object.keys(dels || {}).forEach((key) => {
         const d = dels[key];
@@ -320,6 +332,7 @@
         try {
           audio = await getNode('/' + code + '/audio/' + key + '.json');
         } catch (e) {
+          this.needsSync = true;
           continue; // 조금 있다가 다시
         }
         if (!audio || !audio.audio) continue;
@@ -503,6 +516,7 @@
       this.remote.clear();
       this.deleted.clear();
       this.pending.clear();
+      this.needsSync = false;
       this.lastRev = 0;
       this.failures = 0;
 
