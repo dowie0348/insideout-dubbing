@@ -1170,7 +1170,7 @@
 
   /* ---------------- 모둠 방 ---------------- */
   function initRoom() {
-    if (!window.Peer) {
+    if (!window.IO || !window.IO.Room) {
       if (el.createRoomBtn) el.createRoomBtn.disabled = true;
       if (el.joinRoomBtn) el.joinRoomBtn.disabled = true;
       el.joinCodeInput.disabled = true;
